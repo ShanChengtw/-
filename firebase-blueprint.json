@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "Contract": {
+      "title": "Rental Contract",
+      "description": "A rental agreement between an admin and a client.",
+      "type": "object",
+      "properties": {
+        "venueName": { "type": "string", "description": "Name of the venue" },
+        "date": { "type": "string", "format": "date", "description": "Date of rental" },
+        "startTime": { "type": "string", "description": "Start time (HH:MM)" },
+        "endTime": { "type": "string", "description": "End time (HH:MM)" },
+        "location": { "type": "string", "description": "Google Maps URL" },
+        "totalPrice": { "type": "number", "description": "Total price in NT$" },
+        "hourlyRate": { "type": "number", "description": "Hourly rate in NT$" },
+        "notes": { "type": "string", "description": "Venue rules and notes" },
+        "netHeight": { "type": "string", "description": "Volleyball net height" },
+        "discountNote": { "type": "string", "description": "Optional discount note" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "paid"], "description": "Current status of the contract" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "client": { "$ref": "Client" }
+      },
+      "required": ["venueName", "date", "startTime", "endTime", "totalPrice", "status"]
+    },
+    "Client": {
+      "title": "Client Information",
+      "description": "Details of the client renting the venue.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Client name" },
+        "phone": { "type": "string", "description": "Client phone number" },
+        "email": { "type": "string", "description": "Client email" },
+        "needsReceipt": { "type": "boolean", "description": "Whether the client needs a receipt" },
+        "taxId": { "type": "string", "description": "Tax ID for receipt" },
+        "companyTitle": { "type": "string", "description": "Company title for receipt" },
+        "paymentAccountSuffix": { "type": "string", "description": "Last 5 digits of bank account" },
+        "paymentReportedAmount": { "type": "string", "description": "Amount reported as paid" },
+        "paymentReportedDate": { "type": "string", "description": "Date payment was reported" }
+      }
+    }
+  },
+  "firestore": {
+    "/contracts/{contractId}": {
+      "schema": "Contract",
+      "description": "Collection of rental contracts."
+    }
+  }
+}

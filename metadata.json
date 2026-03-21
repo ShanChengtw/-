@@ -1,0 +1,5 @@
+{
+  "name": "自動化租借場地合約",
+  "description": "A streamlined tool for venue owners to generate shareable digital rental agreements, calculate deposits, and manage booking flows with clients.",
+  "requestFramePermissions": []
+}

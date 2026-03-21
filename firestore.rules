@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: contracts
+    // Document ID: auto-generated
+    // Fields:
+    //   - venueName: string (required)
+    //   - date: string (required)
+    //   - startTime: string (required)
+    //   - endTime: string (required)
+    //   - location: string (required)
+    //   - totalPrice: number (required)
+    //   - hourlyRate: number (required)
+    //   - notes: string (optional)
+    //   - netHeight: string (required)
+    //   - discountNote: string (optional)
+    //   - status: string (required, enum: ["pending", "confirmed", "paid"])
+    //   - createdAt: timestamp (required)
+    //   - client: map (optional)
+    //     - name: string
+    //     - phone: string
+    //     - email: string
+    //     - needsReceipt: bool
+    //     - taxId: string
+    //     - companyTitle: string
+    //     - paymentAccountSuffix: string
+    //     - paymentReportedAmount: string
+    //     - paymentReportedDate: string
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "sandyyy870601@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidContract(data) {
+      return data.keys().hasAll(['venueName', 'date', 'startTime', 'endTime', 'totalPrice', 'status', 'createdAt']) &&
+             data.venueName is string && data.venueName.size() < 100 &&
+             data.date is string && data.date.size() == 10 &&
+             data.startTime is string && data.startTime.size() == 5 &&
+             data.endTime is string && data.endTime.size() == 5 &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.status in ['pending', 'confirmed', 'paid'];
+    }
+
+    function isValidClient(client) {
+      return client == null || (
+        client is map &&
+        (!('name' in client) || (client.name is string && client.name.size() < 100)) &&
+        (!('phone' in client) || (client.phone is string && client.phone.size() < 20)) &&
+        (!('email' in client) || (client.email is string && client.email.size() < 100))
+      );
+    }
+
+    match /contracts/{contractId} {
+      // Anyone with the link can read a specific contract
+      allow get: if true;
+      // Only admin can list all contracts
+      allow list: if isAdmin();
+
+      // Admin can create and delete
+      allow create: if isAdmin() && isValidContract(request.resource.data);
+      allow delete: if isAdmin();
+
+      // Clients can update to add their info and payment report
+      // We must ensure they don't change core contract details like price or venue
+      allow update: if (
+        // Admin update
+        isAdmin() ||
+        // Client update: only allowed to change 'client' and 'status'
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['client', 'status']) &&
+          isValidClient(request.resource.data.client) &&
+          // Status transition: pending -> confirmed -> paid
+          (
+            (resource.data.status == 'pending' && request.resource.data.status == 'confirmed') ||
+            (resource.data.status == 'confirmed' && request.resource.data.status == 'paid') ||
+            (resource.data.status == request.resource.data.status)
+          )
+        )
+      );
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAdmin();
+    }
+  }
+}
